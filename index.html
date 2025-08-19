@@ -540,18 +540,54 @@
         // Initialize audio context
         async function initializeAudio() {
             try {
+                // Create audio context
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Resume audio context if suspended (mobile requirement)
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+                
                 analyser = audioContext.createAnalyser();
                 analyser.fftSize = 2048;
+                analyser.smoothingTimeConstant = 0.8;
                 
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                // Request microphone with explicit constraints
+                const constraints = {
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                };
+                
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
                 microphone = audioContext.createMediaStreamSource(stream);
                 microphone.connect(analyser);
                 
+                console.log('✅ Audio initialized successfully');
                 startWaveformVisualization();
+                
+                // Show success message
+                showNotification('🎤 Microphone ready! You can now record.', 'success');
+                
             } catch (error) {
                 console.error('Audio initialization failed:', error);
-                showNotification('Please allow microphone access to use this app.', 'error');
+                
+                // Show specific error messages
+                let errorMessage = 'Microphone access failed. ';
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Please allow microphone access and refresh the page.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No microphone found. Please check your device.';
+                } else {
+                    errorMessage += 'Please check your browser settings.';
+                }
+                
+                showNotification(errorMessage, 'error');
+                
+                // Start demo visualization anyway
+                startDemoVisualization();
             }
         }
 
@@ -560,36 +596,130 @@
             const canvas = document.getElementById('waveformCanvas');
             const ctx = canvas.getContext('2d');
             
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
+            // Fix canvas sizing - use device pixel ratio for crisp display
+            function resizeCanvas() {
+                const rect = canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                
+                ctx.scale(dpr, dpr);
+                canvas.style.width = rect.width + 'px';
+                canvas.style.height = rect.height + 'px';
+            }
             
-            const bufferLength = analyser.frequencyBinCount;
+            // Initial resize and add resize listener
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            const bufferLength = analyser ? analyser.frequencyBinCount : 1024;
             const dataArray = new Uint8Array(bufferLength);
             
             function draw() {
-                analyser.getByteFrequencyData(dataArray);
+                requestAnimationFrame(draw);
                 
+                // Get canvas dimensions
+                const width = canvas.offsetWidth;
+                const height = canvas.offsetHeight;
+                
+                // Clear canvas with semi-transparent background for trail effect
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillRect(0, 0, width, height);
                 
-                const barWidth = (canvas.width / bufferLength) * 2.5;
-                let barHeight;
+                if (analyser) {
+                    // Get real audio data
+                    analyser.getByteFrequencyData(dataArray);
+                } else {
+                    // Demo data if no microphone
+                    for (let i = 0; i < dataArray.length; i++) {
+                        dataArray[i] = Math.random() * 50 + Math.sin(Date.now() * 0.01 + i * 0.1) * 50;
+                    }
+                }
+                
+                // Draw frequency bars
+                const barWidth = (width / bufferLength) * 2.5;
                 let x = 0;
                 
                 for (let i = 0; i < bufferLength; i++) {
-                    barHeight = (dataArray[i] / 255) * canvas.height;
+                    const barHeight = (dataArray[i] / 255) * height * 0.8;
                     
+                    // Create gradient for each bar
+                    const gradient = ctx.createLinearGradient(0, height - barHeight, 0, height);
                     const hue = (i / bufferLength) * 360;
-                    ctx.fillStyle = `hsla(${hue}, 70%, 60%, 0.8)`;
-                    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    gradient.addColorStop(0, `hsla(${hue}, 70%, 60%, 0.8)`);
+                    gradient.addColorStop(1, `hsla(${hue}, 70%, 40%, 0.9)`);
                     
-                    x += barWidth + 1;
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(x, height - barHeight, barWidth - 1, barHeight);
+                    
+                    x += barWidth;
                 }
                 
-                animationId = requestAnimationFrame(draw);
+                // Add some sparkle effects on peaks
+                for (let i = 0; i < bufferLength; i += 10) {
+                    if (dataArray[i] > 150) {
+                        const sparkleX = (i / bufferLength) * width;
+                        const sparkleY = height - (dataArray[i] / 255) * height;
+                        
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                        ctx.beginPath();
+                        ctx.arc(sparkleX, sparkleY, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
             }
             
             draw();
+            console.log('🎵 Waveform visualization started');
+        }
+        
+        // Demo visualization if microphone fails
+        function startDemoVisualization() {
+            console.log('🎭 Starting demo visualization');
+            const canvas = document.getElementById('waveformCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            function resizeCanvas() {
+                const rect = canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                
+                ctx.scale(dpr, dpr);
+                canvas.style.width = rect.width + 'px';
+                canvas.style.height = rect.height + 'px';
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            function drawDemo() {
+                requestAnimationFrame(drawDemo);
+                
+                const width = canvas.offsetWidth;
+                const height = canvas.offsetHeight;
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.fillRect(0, 0, width, height);
+                
+                // Create demo sine wave pattern
+                const time = Date.now() * 0.002;
+                const bars = 64;
+                const barWidth = width / bars;
+                
+                for (let i = 0; i < bars; i++) {
+                    const barHeight = (Math.sin(time + i * 0.3) * 0.5 + 0.5) * height * 0.6 + 
+                                    (Math.sin(time * 2 + i * 0.1) * 0.3 + 0.3) * height * 0.3;
+                    
+                    const hue = (i / bars) * 360 + time * 50;
+                    ctx.fillStyle = `hsla(${hue % 360}, 70%, 60%, 0.7)`;
+                    ctx.fillRect(i * barWidth, height - barHeight, barWidth - 1, barHeight);
+                }
+            }
+            
+            drawDemo();
         }
 
         // Toggle recording
