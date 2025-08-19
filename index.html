@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PronunciaWave - Perfect Your Pronunciation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            position: relative;
+        }
+
+        /* Animated wave background */
+        .wave-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .wave {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C150,100 350,0 600,60 C850,120 1050,20 1200,60 L1200,120 L0,120 Z' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E") repeat-x;
+            animation: wave-move 15s ease-in-out infinite;
+        }
+
+        .wave:nth-child(2) {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,80 C300,140 600,40 900,80 C1050,100 1150,60 1200,80 L1200,120 L0,120 Z' fill='%23ffffff' fill-opacity='0.03'/%3E%3C/svg%3E") repeat-x;
+            animation: wave-move 20s ease-in-out infinite reverse;
+        }
+
+        .wave:nth-child(3) {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,40 C200,80 400,0 600,40 C800,80 1000,0 1200,40 L1200,120 L0,120 Z' fill='%23ffffff' fill-opacity='0.02'/%3E%3C/svg%3E") repeat-x;
+            animation: wave-move 25s ease-in-out infinite;
+        }
+
+        @keyframes wave-move {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            25% { transform: translateX(-5%) translateY(-2%); }
+            50% { transform: translateX(-10%) translateY(0); }
+            75% { transform: translateX(-5%) translateY(2%); }
+        }
+
+        /* Floating audio particles */
+        .audio-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 8s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10%, 90% { opacity: 1; }
+            50% { transform: translateY(-100vh) rotate(180deg); }
+        }
+
+        /* Main container */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .logo {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #fff, #a8edea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+        }
+
+        .tagline {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        /* Main content area */
+        .main-content {
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+
+        /* Practice section */
+        .practice-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 3rem;
+            margin: 2rem 0;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        /* Current word/phrase display */
+        .word-display {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            font-size: 2.5rem;
+            font-weight: 600;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .word-display:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Control buttons */
+        .controls {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: center;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            color: white;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 10px 25px rgba(255, 107, 107, 0.4); }
+            50% { box-shadow: 0 15px 35px rgba(255, 107, 107, 0.6); }
+        }
+
+        /* Recording indicator */
+        .recording-indicator {
+            display: none;
+            font-size: 1.2rem;
+            margin: 1rem 0;
+            animation: recording-pulse 1s ease-in-out infinite;
+        }
+
+        .recording-indicator.active {
+            display: block;
+        }
+
+        @keyframes recording-pulse {
+            0%, 100% { opacity: 1; color: #ff6b6b; }
+            50% { opacity: 0.5; color: #ff8787; }
+        }
+
+        /* Waveform visualization */
+        .waveform-container {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .waveform-canvas {
+            width: 100%;
+            height: 200px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Results section */
+        .results-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: none;
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        .score-display {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 1rem 0;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .score-good { color: #4ade80; }
+        .score-ok { color: #fbbf24; }
+        .score-needs-work { color: #f87171; }
+
+        /* Timeline similarity chart */
+        .timeline-container {
+            margin: 2rem 0;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+        }
+
+        .timeline-canvas {
+            width: 100%;
+            height: 150px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Language selector */
+        .language-selector {
+            margin: 2rem 0;
+        }
+
+        .language-selector select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            padding: 10px 20px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+
+        .language-selector select option {
+            background: #667eea;
+            color: white;
+        }
+
+        /* Feedback section */
+        .feedback {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            border-left: 4px solid #4ade80;
+            text-align: left;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .word-display {
+                font-size: 1.8rem;
+                padding: 1.5rem;
+            }
+            
+            .practice-section {
+                padding: 2rem;
+                margin: 1rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 250px;
+                justify-content: center;
+            }
+        }
+
+        /* Loading spinner */
+        .loading {
+            display: none;
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated wave background -->
+    <div class="wave-container">
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1 class="logo">🌊 PronunciaWave</h1>
+            <p class="tagline">Perfect Your Pronunciation with AI-Powered Analysis</p>
+        </header>
+
+        <!-- Language Selector -->
+        <div class="language-selector">
+            <select id="languageSelect">
+                <option value="en-US">🇺🇸 English (US)</option>
+                <option value="en-GB">🇬🇧 English (UK)</option>
+                <option value="es-ES">🇪🇸 Spanish</option>
+                <option value="fr-FR">🇫🇷 French</option>
+                <option value="de-DE">🇩🇪 German</option>
+                <option value="it-IT">🇮🇹 Italian</option>
+            </select>
+        </div>
+
+        <div class="main-content">
+            <!-- Practice Section -->
+            <div class="practice-section">
+                <h2>✨ Practice Session</h2>
+                
+                <div class="word-display" id="currentWord">
+                    Click "Start Practice" to begin!
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-secondary" id="listenBtn">
+                        🔊 Listen to Reference
+                    </button>
+                    <button class="btn btn-primary" id="startBtn">
+                        🎤 Start Talking
+                    </button>
+                    <button class="btn btn-secondary" id="nextBtn">
+                        ⏭️ Next Word
+                    </button>
+                </div>
+
+                <div class="recording-indicator" id="recordingIndicator">
+                    🔴 Recording... Speak clearly!
+                </div>
+
+                <div class="loading" id="loadingSpinner"></div>
+
+                <!-- Real-time waveform -->
+                <div class="waveform-container">
+                    <h3>🎵 Live Audio Visualization</h3>
+                    <canvas class="waveform-canvas" id="waveformCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <h2>📊 Pronunciation Analysis</h2>
+                
+                <div class="score-display" id="overallScore">85%</div>
+                
+                <div class="feedback" id="feedbackText">
+                    Great job! Your pronunciation is very close to native speakers.
+                </div>
+
+                <!-- Timeline similarity chart -->
+                <div class="timeline-container">
+                    <h3>📈 Similarity Timeline</h3>
+                    <p>See where your pronunciation differs over time:</p>
+                    <canvas class="timeline-canvas" id="timelineCanvas"></canvas>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-secondary" id="tryAgainBtn">
+                        🔄 Try Again
+                    </button>
+                    <button class="btn btn-primary" id="nextWordBtn">
+                        ➡️ Next Word
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Audio and speech recognition setup
+        let audioContext;
+        let analyser;
+        let microphone;
+        let isRecording = false;
+        let animationId;
+        let currentWordIndex = 0;
+        let referenceAudio = null;
+        let userAudio = null;
+
+        // Practice words database
+        const practiceWords = {
+            'en-US': [
+                'hello', 'world', 'beautiful', 'pronunciation', 'technology',
+                'international', 'communication', 'education', 'wonderful',
+                'opportunity', 'important', 'different', 'available', 'information'
+            ],
+            'es-ES': [
+                'hola', 'mundo', 'hermoso', 'pronunciación', 'tecnología',
+                'internacional', 'comunicación', 'educación', 'maravilloso'
+            ],
+            'fr-FR': [
+                'bonjour', 'monde', 'beau', 'prononciation', 'technologie',
+                'international', 'communication', 'éducation', 'merveilleux'
+            ]
+        };
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            createFloatingParticles();
+            setupEventListeners();
+            initializeAudio();
+            updateCurrentWord();
+        });
+
+        // Create floating audio particles
+        function createFloatingParticles() {
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'audio-particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (8 + Math.random() * 4) + 's';
+                document.querySelector('.wave-container').appendChild(particle);
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('startBtn').addEventListener('click', toggleRecording);
+            document.getElementById('listenBtn').addEventListener('click', playReference);
+            document.getElementById('nextBtn').addEventListener('click', nextWord);
+            document.getElementById('tryAgainBtn').addEventListener('click', tryAgain);
+            document.getElementById('nextWordBtn').addEventListener('click', nextWord);
+            document.getElementById('languageSelect').addEventListener('change', changeLanguage);
+        }
+
+        // Initialize audio context
+        async function initializeAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 2048;
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyser);
+                
+                startWaveformVisualization();
+            } catch (error) {
+                console.error('Audio initialization failed:', error);
+                showNotification('Please allow microphone access to use this app.', 'error');
+            }
+        }
+
+        // Start waveform visualization
+        function startWaveformVisualization() {
+            const canvas = document.getElementById('waveformCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            function draw() {
+                analyser.getByteFrequencyData(dataArray);
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                const barWidth = (canvas.width / bufferLength) * 2.5;
+                let barHeight;
+                let x = 0;
+                
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = (dataArray[i] / 255) * canvas.height;
+                    
+                    const hue = (i / bufferLength) * 360;
+                    ctx.fillStyle = `hsla(${hue}, 70%, 60%, 0.8)`;
+                    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    
+                    x += barWidth + 1;
+                }
+                
+                animationId = requestAnimationFrame(draw);
+            }
+            
+            draw();
+        }
+
+        // Toggle recording
+        async function toggleRecording() {
+            const btn = document.getElementById('startBtn');
+            const indicator = document.getElementById('recordingIndicator');
+            
+            if (!isRecording) {
+                // Start recording
+                isRecording = true;
+                btn.textContent = '⏹️ Stop Recording';
+                btn.className = 'btn btn-danger';
+                indicator.classList.add('active');
+                
+                // Auto-stop after 4 seconds
+                setTimeout(() => {
+                    if (isRecording) {
+                        toggleRecording();
+                    }
+                }, 4000);
+                
+            } else {
+                // Stop recording
+                isRecording = false;
+                btn.textContent = '🎤 Start Talking';
+                btn.className = 'btn btn-primary';
+                indicator.classList.remove('active');
+                
+                // Show loading and analyze
+                showLoading(true);
+                setTimeout(() => {
+                    analyzePronunciation();
+                    showLoading(false);
+                }, 1500);
+            }
+        }
+
+        // Play reference pronunciation
+        function playReference() {
+            const currentLanguage = document.getElementById('languageSelect').value;
+            const words = practiceWords[currentLanguage] || practiceWords['en-US'];
+            const currentWord = words[currentWordIndex];
+            
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(currentWord);
+                utterance.lang = currentLanguage;
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                
+                // Find a good voice for the language
+                const voices = speechSynthesis.getVoices();
+                const languageVoice = voices.find(voice => voice.lang.startsWith(currentLanguage.split('-')[0]));
+                if (languageVoice) {
+                    utterance.voice = languageVoice;
+                }
+                
+                speechSynthesis.speak(utterance);
+            } else {
+                showNotification('Speech synthesis not supported in your browser.', 'error');
+            }
+        }
+
+        // Analyze pronunciation (mock implementation)
+        function analyzePronunciation() {
+            // Mock analysis with realistic results
+            const score = Math.floor(Math.random() * 30) + 70; // 70-100%
+            const timelineData = generateMockTimelineData();
+            
+            showResults(score, timelineData);
+        }
+
+        // Generate mock timeline data
+        function generateMockTimelineData() {
+            const data = [];
+            const points = 20;
+            for (let i = 0; i < points; i++) {
+                const baseScore = 75 + Math.sin(i / 3) * 15;
+                const noise = (Math.random() - 0.5) * 20;
+                data.push(Math.max(0, Math.min(100, baseScore + noise)));
+            }
+            return data;
+        }
+
+        // Show results
+        function showResults(score, timelineData) {
+            const resultsSection = document.getElementById('resultsSection');
+            const scoreDisplay = document.getElementById('overallScore');
+            const feedbackText = document.getElementById('feedbackText');
+            
+            // Show score with color coding
+            scoreDisplay.textContent = score + '%';
+            scoreDisplay.className = 'score-display ' + 
+                (score >= 85 ? 'score-good' : score >= 70 ? 'score-ok' : 'score-needs-work');
+            
+            // Generate feedback
+            let feedback = '';
+            if (score >= 90) {
+                feedback = '🎉 Excellent! Your pronunciation is nearly perfect!';
+            } else if (score >= 80) {
+                feedback = '👍 Very good! You\'re very close to native pronunciation.';
+            } else if (score >= 70) {
+                feedback = '📚 Good effort! Practice the weak spots highlighted in the timeline.';
+            } else {
+                feedback = '💪 Keep practicing! Focus on the areas where similarity drops.';
+            }
+            
+            feedbackText.textContent = feedback;
+            
+            // Draw timeline
+            drawTimeline(timelineData);
+            
+            // Show results section
+            resultsSection.classList.add('show');
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Draw similarity timeline
+        function drawTimeline(data) {
+            const canvas = document.getElementById('timelineCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            // Clear canvas
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = (i * canvas.height) / 4;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw timeline
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            
+            for (let i = 0; i < data.length; i++) {
+                const x = (i * canvas.width) / (data.length - 1);
+                const y = canvas.height - (data[i] / 100) * canvas.height;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // Highlight weak spots
+            ctx.fillStyle = '#f87171';
+            for (let i = 0; i < data.length; i++) {
+                if (data[i] < 60) {
+                    const x = (i * canvas.width) / (data.length - 1);
+                    const y = canvas.height - (data[i] / 100) * canvas.height;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 6, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Next word
+        function nextWord() {
+            const currentLanguage = document.getElementById('languageSelect').value;
+            const words = practiceWords[currentLanguage] || practiceWords['en-US'];
+            
+            currentWordIndex = (currentWordIndex + 1) % words.length;
+            updateCurrentWord();
+            hideResults();
+            resetControls();
+        }
+
+        // Try again
+        function tryAgain() {
+            hideResults();
+            resetControls();
+        }
+
+        // Change language
+        function changeLanguage() {
+            currentWordIndex = 0;
+            updateCurrentWord();
+            hideResults();
+            resetControls();
+        }
+
+        // Update current word display
+        function updateCurrentWord() {
+            const currentLanguage = document.getElementById('languageSelect').value;
+            const words = practiceWords[currentLanguage] || practiceWords['en-US'];
+            const currentWord = words[currentWordIndex];
+            
+            document.getElementById('currentWord').textContent = currentWord;
+        }
+
+        // Hide results
+        function hideResults() {
+            document.getElementById('resultsSection').classList.remove('show');
+        }
+
+        // Reset controls
+        function resetControls() {
+            const btn = document.getElementById('startBtn');
+            btn.textContent = '🎤 Start Talking';
+            btn.className = 'btn btn-primary';
+            document.getElementById('recordingIndicator').classList.remove('active');
+            isRecording = false;
+        }
+
+        // Show loading spinner
+        function showLoading(show) {
+            document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            // Simple notification implementation
+            alert(message);
+        }
+
+        // Handle page visibility for audio context
+        document.addEventListener('visibilitychange', function() {
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        });
+
+        // Initialize speech synthesis voices (for better language support)
+        if ('speechSynthesis' in window) {
+            speechSynthesis.addEventListener('voiceschanged', function() {
+                // Voices are now loaded
+                console.log('Speech synthesis voices loaded');
+            });
+        }
+    </script>
+</body>
+</html>
